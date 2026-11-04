@@ -1,0 +1,35 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node prisma/seed.js",
+    "test": "node test/smoke.js && node test/access.js && node test/master.js && node test/jobs.js && node test/documents.js && node test/reminders.js && node test/reports.js && node test/backup.js && node test/password.js && node test/notify.js && node test/parties.js && node test/jobDelete.js && node test/profile.js",
+    "demo": "node prisma/demo.js",
+    "demo:clear": "node prisma/demo.js clear",
+    "backup": "node scripts/backup.js",
+    "backup:test": "node scripts/restore-test.js",
+    "restore": "node scripts/restore.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.3.1",
+    "prisma": "^6.19.3",
+    "zod": "^4.6.7"
+  }
+}

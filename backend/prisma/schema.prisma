@@ -1,0 +1,331 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PortType {
+  CHINA_DEPARTURE
+  INDIA_ARRIVAL
+  NEPAL_BORDER
+}
+
+enum TransportMode {
+  RAIL
+  ROAD
+}
+
+enum JobStatus {
+  CONFIRMED
+  DEPARTED
+  AT_INDIA_PORT
+  AT_BIRGUNJ
+  BILLED
+  AT_FACTORY
+  UNLOADED
+  COMPLETE
+}
+
+enum ChargeStage {
+  INDIA_PORT
+  BIRGUNJ
+}
+
+enum ReminderKind {
+  ETD
+  ETA_INDIA
+  ETA_BIRGUNJ
+}
+
+// ---------- People and access ----------
+
+model Role {
+  id           Int              @id @default(autoincrement())
+  name         String           @unique
+  description  String?
+  isSuperAdmin Boolean          @default(false)
+  accesses     UserAccess[]
+  permissions  RolePermission[]
+  createdAt    DateTime         @default(now())
+}
+
+model Permission {
+  id         Int              @id @default(autoincrement())
+  key        String           @unique
+  label      String
+  groupName  String
+  createdAt  DateTime         @default(now())
+  roles      RolePermission[]
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  name            String
+  email           String           @unique
+  passwordHash    String
+  active          Boolean          @default(true)
+  failedLogins    Int              @default(0)
+  lockedUntil     DateTime?
+  lastLoginAt     DateTime?
+  phone           String?
+  jobTitle        String?
+  photoPath       String?
+  createdAt       DateTime         @default(now())
+  accesses        UserAccess[]
+  refreshTokens   RefreshToken[]
+}
+
+// A role given to a person for a period. Permanent access is 2001-01-01 to 2099-12-31.
+// What a person can do today is every role whose period includes today.
+// The start date also hides records created before it.
+model UserAccess {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  roleId      Int
+  startDate   DateTime
+  endDate     DateTime
+  note        String?
+  createdById Int?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role     @relation(fields: [roleId], references: [id])
+
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Settings and audit ----------
+
+model Setting {
+  key       String   @id
+  value     String
+  encrypted Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+// ---------- Master data ----------
+
+model Liner {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  contact   String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  jobs      Job[]
+}
+
+model Port {
+  id            Int      @id @default(autoincrement())
+  name          String
+  country       String
+  type          PortType
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  departureJobs Job[]    @relation("DeparturePort")
+  indiaJobs     Job[]    @relation("IndiaPort")
+
+  @@unique([name, type])
+}
+
+model Party {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  contactPerson  String?
+  phone          String?
+  email          String?
+  factoryAddress String?
+  panNumber      String?  @unique
+  eximCode       String?  @unique
+  createdAt      DateTime @default(now())
+  jobs           Job[]
+  documents      PartyDocument[]
+}
+
+enum PartyDocumentKind {
+  PAN
+  EXIM
+}
+
+// The PAN and EXIM code papers of a party. One of each kind, a new upload replaces the old one.
+model PartyDocument {
+  id           Int               @id @default(autoincrement())
+  partyId      Int
+  kind         PartyDocumentKind
+  originalName String
+  filePath     String
+  sizeBytes    Int
+  uploadedById Int?
+  uploadedAt   DateTime          @default(now())
+  party        Party             @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@unique([partyId, kind])
+}
+
+model ShipmentType {
+  id        Int                    @id @default(autoincrement())
+  name      String                 @unique
+  active    Boolean                @default(true)
+  documents ShipmentTypeDocument[]
+  jobs      Job[]
+}
+
+model DocumentType {
+  id            Int                    @id @default(autoincrement())
+  name          String                 @unique
+  active        Boolean                @default(true)
+  shipmentTypes ShipmentTypeDocument[]
+  jobDocuments  JobDocument[]
+}
+
+model ShipmentTypeDocument {
+  shipmentTypeId Int
+  documentTypeId Int
+  required       Boolean      @default(true)
+  shipmentType   ShipmentType @relation(fields: [shipmentTypeId], references: [id], onDelete: Cascade)
+  documentType   DocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Cascade)
+
+  @@id([shipmentTypeId, documentTypeId])
+}
+
+// ---------- Jobs ----------
+// All money is in NPR.
+
+model Job {
+  id              Int              @id @default(autoincrement())
+  billNumber      String           @unique
+  partyId         Int
+  linerId         Int
+  shipmentTypeId  Int
+  containerSize   String
+  quantity        Int
+  departurePortId Int
+  indiaPortId     Int
+  borderEntry     String // BIRGUNJ or NEPALGUNJ
+  transportMode   TransportMode
+  etd             DateTime?
+  etaIndia        DateTime?
+  etaBirgunj      DateTime?
+  status          JobStatus        @default(CONFIRMED)
+  vehicleNumber   String?
+  billingDoneDate DateTime?
+  priceFinal      Boolean          @default(false)
+  documentsDoneAt DateTime?
+  documentsDoneById Int?
+  atBirgunjDate   DateTime?
+  createdById     Int?
+  createdAt       DateTime         @default(now())
+  party           Party            @relation(fields: [partyId], references: [id])
+  liner           Liner            @relation(fields: [linerId], references: [id])
+  shipmentType    ShipmentType     @relation(fields: [shipmentTypeId], references: [id])
+  departurePort   Port             @relation("DeparturePort", fields: [departurePortId], references: [id])
+  indiaPort       Port             @relation("IndiaPort", fields: [indiaPortId], references: [id])
+  money           JobMoney?
+  extraCharges    JobExtraCharge[]
+  documents       JobDocument[]
+  reminders       Reminder[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// A shipment that was deleted because it was created wrong. The shipment itself is gone, this keeps who deleted it,
+// when, and why, plus what it looked like, so the owner can track it.
+model DeletedShipment {
+  id           Int       @id @default(autoincrement())
+  billNumber   String
+  partyName    String
+  status       JobStatus
+  category     String
+  reason       String
+  snapshot     Json
+  jobCreatedAt DateTime
+  deletedById  Int?
+  deletedAt    DateTime  @default(now())
+
+  @@index([deletedAt])
+}
+
+model JobMoney {
+  jobId          Int     @id
+  costPrice      Decimal @default(0) @db.Decimal(14, 2)
+  sellingPrice   Decimal @default(0) @db.Decimal(14, 2)
+  roadCost       Decimal @default(0) @db.Decimal(14, 2)
+  roadSelling    Decimal @default(0) @db.Decimal(14, 2)
+  customsByUs    Boolean @default(false)
+  customsCost    Decimal @default(0) @db.Decimal(14, 2)
+  customsMgmtFee Decimal @default(0) @db.Decimal(14, 2)
+  job            Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+}
+
+model JobExtraCharge {
+  id           Int         @id @default(autoincrement())
+  jobId        Int
+  stage        ChargeStage
+  label        String
+  cost         Decimal     @db.Decimal(14, 2)
+  sellingPrice Decimal     @db.Decimal(14, 2)
+  createdAt    DateTime    @default(now())
+  job          Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+}
+
+model JobDocument {
+  id             Int          @id @default(autoincrement())
+  jobId          Int
+  documentTypeId Int
+  originalName   String
+  filePath       String
+  sizeBytes      Int
+  uploadedById   Int?
+  uploadedAt     DateTime     @default(now())
+  job            Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  documentType   DocumentType @relation(fields: [documentTypeId], references: [id])
+}
+
+model Reminder {
+  id             Int          @id @default(autoincrement())
+  jobId          Int
+  kind           ReminderKind
+  dueDate        DateTime
+  followedUp     Boolean      @default(false)
+  followedUpById Int?
+  followedUpAt   DateTime?
+  lastSent       DateTime?
+  job            Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, kind])
+}

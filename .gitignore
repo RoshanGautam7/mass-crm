@@ -1,0 +1,8 @@
+backups
+
+# Local notes, logs and tool folders
+CLAUDE.md
+.claude/
+*.log
+.env
+.DS_Store

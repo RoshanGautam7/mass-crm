@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+/* Brand colours. Estimated from the logo, so change them here only. */
+@theme {
+  --color-primary: #b5252f;
+  --color-primary-dark: #951d26;
+  --color-secondary: #2b9bd4;
+  --color-surface: #f4f6f8;
+  --color-ink: #1f2933;
+  --color-success: #2e9e5b;
+  --color-warning: #e0a100;
+  --color-danger: #d92d20;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+/* Printing the final bill: show only the bill. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .no-print { display: none !important; }
+}
