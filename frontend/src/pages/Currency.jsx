@@ -7,6 +7,31 @@ const nepalToday = () => new Date(Date.now() + (5 * 60 + 45) * 60000).toISOStrin
 
 const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
+// Converts an amount of foreign currency to rupees at the selling rate. NRB quotes some currencies per 10 or 100 units.
+function UnitCalculator({ rate }) {
+  const [units, setUnits] = useState('');
+  const ready = rate.sell != null && rate.unit > 0;
+  const total = ready ? ((Number(units) || 0) * rate.sell) / rate.unit : 0;
+
+  return (
+    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
+      <h3 className="font-semibold">Unit calculator</h3>
+      <p className="mb-4 text-sm text-slate-600">Uses the selling rate.</p>
+      {ready ? (
+        <div className="grid items-end gap-4 sm:grid-cols-2">
+          <Field label={`Amount in ${rate.iso3}`} inputMode="decimal" value={units} onChange={(v) => setUnits(v.replace(/[^0-9.]/g, ''))} placeholder="For example 500" autoComplete="off" />
+          <div aria-live="polite">
+            <div className="text-sm text-slate-500">Total (NPR)</div>
+            <div className="text-2xl font-semibold tabular-nums">{fmt(total)}</div>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">No selling rate is given for {rate.iso3}.</p>
+      )}
+    </div>
+  );
+}
+
 export default function Currency() {
   const [date, setDate] = useState(nepalToday());
   const [data, setData] = useState(null);
@@ -81,6 +106,7 @@ export default function Currency() {
               </dl>
             </div>
           )}
+          {found && <UnitCalculator key={found.iso3} rate={found} />}
         </>
       )}
     </div>
