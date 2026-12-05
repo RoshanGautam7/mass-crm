@@ -23,6 +23,14 @@ const SETTINGS = {
   'backup.keepDays': { label: 'Days of database backups to keep', group: 'Backups', default: '14' },
   'upload.maxMb': { label: 'Largest upload (MB)', group: 'Files', default: '10' },
   'upload.allowedTypes': { label: 'Allowed file types', group: 'Files', default: 'pdf,jpg,png' },
+  // Shown on the freight invoice header. Not secret.
+  'company.name': { label: 'Company name', group: 'Company', default: 'Mass Nepal Logistics Pvt Ltd' },
+  'company.address': { label: 'Company address', group: 'Company' },
+  'company.phone': { label: 'Company phone', group: 'Company' },
+  'company.email': { label: 'Company email', group: 'Company' },
+  'company.pan': { label: 'Company PAN number', group: 'Company' },
+  // The next freight invoice number. It goes up by one each time a shipment is billed.
+  'invoice.nextNumber': { label: 'Next invoice number', group: 'Invoice', default: '1' },
 };
 
 async function getSetting(key) {

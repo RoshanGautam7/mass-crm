@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api.js';
+import { api, downloadFile } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { BillingBadge, STATUSES, StatusBadge, statusLabel } from '../lib/jobs.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -43,6 +43,7 @@ export default function Jobs() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Shipments</h1>
         <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => downloadFile(`/reports/tracking.xlsx${status ? `?status=${status}` : ''}`, `tracking-register-${new Date().toISOString().slice(0, 10)}.xlsx`)}>Download register (Excel)</Button>
           {(can('jobs.delete') || can('audit.view')) && <Button variant="secondary" onClick={() => navigate('/jobs/deleted')}>Deleted shipments</Button>}
           {can('jobs.create') && <Button onClick={() => navigate('/jobs/new')}>New shipment</Button>}
         </div>

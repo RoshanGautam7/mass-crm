@@ -18,6 +18,8 @@ function check(key, value) {
   if (key === 'backup.time' && !TIME.test(value)) return 'Enter the backup time like 02:00.';
   if (key === 'backup.keepDays' && !(/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 365)) return 'Keep between 1 and 365 days of backups.';
   if (key === 'backup.dir' && value && !path.isAbsolute(value)) return 'Enter the full folder path for backups, like D:\\Backups.';
+  if (key === 'invoice.nextNumber' && !(/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 99999999)) return 'The next invoice number must be a whole number of at least 1.';
+  if (key === 'company.email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid company email, like name@company.com.';
   return null;
 }
 

@@ -9,6 +9,9 @@ const { billingWindow } = require('../lib/billingWindow');
 const { syncReminders, loadForJob } = require('../lib/reminders');
 const { missingRequired } = require('../lib/requiredDocuments');
 const { removeFolder } = require('../lib/uploads');
+const { toMiti } = require('../lib/nepaliDate');
+const { ensureInvoiceNumber, invoiceData } = require('../lib/invoice');
+const { buildInvoiceWorkbook } = require('../lib/excelReports');
 
 const router = express.Router();
 
@@ -18,6 +21,9 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 
 const optionalDate = z.string().regex(DATE_TEXT, 'Pick a valid date').nullable().optional().or(z.literal('').transform(() => null));
 const amount = z.coerce.number({ message: 'Enter an amount' }).min(0, 'Amounts cannot be negative').max(99999999999, 'That amount is too large');
+// Optional free text for the tracking register and invoice. Trimmed, empty becomes nothing.
+const optText = z.string().trim().max(200, 'That entry is too long').optional().nullable().transform((v) => v || null);
+const optLong = z.string().trim().max(2000, 'That text is too long').optional().nullable().transform((v) => v || null);
 
 const moneyBody = z.object({
   costPrice: amount,
@@ -47,6 +53,29 @@ const jobBody = z.object({
   // false: extra charges can be added at the India port and at Birgunj. Left out on an edit, it stays as it is.
   priceFinal: z.boolean().optional(),
   money: moneyBody.optional(),
+  // Tracking register (all optional). References as text, movements as dates.
+  jobNo: optText,
+  igmNo: optText,
+  ciSubmissionDate: optionalDate,
+  shipperName: optText,
+  mblNo: optText,
+  hblNo: optText,
+  lcTtBankDocNo: optText,
+  containerNo: optText,
+  latestStatus: optLong,
+  docReceivedDate: optionalDate,
+  freeTime: optText,
+  customClearedDate: optionalDate,
+  customClearedRef: optText,
+  truckReachedWarehouseDate: optionalDate,
+  emptyTruckDischargeDate: optionalDate,
+  emptyContainerDepositDate: optionalDate,
+  commodity: optLong,
+  // Freight invoice (the number itself is assigned by the server when the shipment is billed).
+  invoiceDate: optionalDate,
+  transactionDate: optionalDate,
+  mop: optText,
+  invoiceRemarks: optLong,
 }).superRefine((b, ctx) => {
   const add = (message) => ctx.addIssue({ code: 'custom', message });
   if (b.etd && b.etaIndia && b.etaIndia < b.etd) add('The India port arrival cannot be before the departure date');
@@ -111,6 +140,16 @@ function shape(job, detail) {
     etd: dateOut(job.etd),
     etaIndia: dateOut(job.etaIndia),
     etaBirgunj: dateOut(job.etaBirgunj),
+    // Tracking and invoice dates go out as day text, like the ETDs above.
+    ciSubmissionDate: dateOut(job.ciSubmissionDate),
+    docReceivedDate: dateOut(job.docReceivedDate),
+    customClearedDate: dateOut(job.customClearedDate),
+    truckReachedWarehouseDate: dateOut(job.truckReachedWarehouseDate),
+    emptyTruckDischargeDate: dateOut(job.emptyTruckDischargeDate),
+    emptyContainerDepositDate: dateOut(job.emptyContainerDepositDate),
+    transactionDate: dateOut(job.transactionDate),
+    invoiceDate: dateOut(job.invoiceDate),
+    invoiceMiti: toMiti(job.invoiceDate),
     finalBill: bill.finalBill,
     profit: bill.profit,
     billingWindow: billingWindow(job),
@@ -237,6 +276,29 @@ router.get('/:id/bill', requirePermission('jobs.view'), async (req, res, next) =
   } catch (err) { next(err); }
 });
 
+// The freight invoice as an Excel file. Prices only, so it needs the selling permission like the bill does.
+// The invoice number is assigned the first time it is downloaded if the shipment was billed before this existed.
+router.get('/:id/invoice.xlsx', requirePermission('jobs.view'), async (req, res, next) => {
+  try {
+    if (!req.access.canSeeSelling) throw fail(403, 'You do not have permission to see prices.');
+    const id = Number(req.params.id);
+    const existing = await findVisible(req, id);
+    if (STATUS_ORDER.indexOf(existing.status) < STATUS_ORDER.indexOf('BILLED')) {
+      throw fail(400, 'The freight invoice is ready once the shipment is billed.');
+    }
+    await ensureInvoiceNumber(id);
+    const job = await findVisible(req, id);
+    // The customer block needs the party's PAN, phone and address, which the list query leaves out.
+    job.party = await prisma.party.findUnique({ where: { id: job.partyId }, select: { id: true, name: true, panNumber: true, phone: true, factoryAddress: true } });
+    const model = await invoiceData(job);
+    const buffer = await buildInvoiceWorkbook(model);
+    await prisma.logAction('invoice_download', 'Job', id, { invoiceNo: model.invoiceNo });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${model.invoiceNo || id}.xlsx"`);
+    res.send(buffer);
+  } catch (err) { next(err); }
+});
+
 // ---------- Creating and editing ----------
 
 function moneyAllowed(req, money) {
@@ -251,6 +313,18 @@ const jobFields = (b) => ({
   etaIndia: b.etaIndia ? startOfDay(b.etaIndia) : null,
   etaBirgunj: b.etaBirgunj ? startOfDay(b.etaBirgunj) : null,
   ...(b.priceFinal === undefined ? {} : { priceFinal: b.priceFinal }),
+  jobNo: b.jobNo, igmNo: b.igmNo, shipperName: b.shipperName, mblNo: b.mblNo, hblNo: b.hblNo,
+  lcTtBankDocNo: b.lcTtBankDocNo, containerNo: b.containerNo, latestStatus: b.latestStatus,
+  freeTime: b.freeTime, customClearedRef: b.customClearedRef, commodity: b.commodity,
+  mop: b.mop, invoiceRemarks: b.invoiceRemarks,
+  ciSubmissionDate: b.ciSubmissionDate ? startOfDay(b.ciSubmissionDate) : null,
+  docReceivedDate: b.docReceivedDate ? startOfDay(b.docReceivedDate) : null,
+  customClearedDate: b.customClearedDate ? startOfDay(b.customClearedDate) : null,
+  truckReachedWarehouseDate: b.truckReachedWarehouseDate ? startOfDay(b.truckReachedWarehouseDate) : null,
+  emptyTruckDischargeDate: b.emptyTruckDischargeDate ? startOfDay(b.emptyTruckDischargeDate) : null,
+  emptyContainerDepositDate: b.emptyContainerDepositDate ? startOfDay(b.emptyContainerDepositDate) : null,
+  transactionDate: b.transactionDate ? startOfDay(b.transactionDate) : null,
+  invoiceDate: b.invoiceDate ? startOfDay(b.invoiceDate) : null,
 });
 
 router.post('/', requirePermission('jobs.create'), async (req, res, next) => {
@@ -323,6 +397,8 @@ router.post('/:id/status', requirePermission('jobs.status'), async (req, res, ne
     if (status === 'BILLED') data.billingDoneDate = new Date();
 
     await prisma.job.update({ where: { id }, data });
+    // Billing is the moment the freight invoice gets its number. Done once, it never changes.
+    if (status === 'BILLED') await ensureInvoiceNumber(id);
     res.json(shape(await findVisible(req, id), true));
   } catch (err) { next(err); }
 });

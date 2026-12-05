@@ -247,6 +247,31 @@ model Job {
   documentsDoneAt DateTime?
   documentsDoneById Int?
   atBirgunjDate   DateTime?
+  // ---- Tracking register (operational details, all optional) ----
+  // These feed the shipment tracking report. They are references and actual dates, kept as plain text or dates.
+  jobNo           String?  // our own internal job number, separate from the liner bill number
+  igmNo           String?  // Indian customs IGM number
+  ciSubmissionDate DateTime? // commercial invoice submission
+  shipperName     String?  // the shipper (the party is the consignee)
+  mblNo           String?  // master bill of lading number
+  hblNo           String?  // house bill of lading number
+  lcTtBankDocNo   String?  // LC / TT / bank document number
+  containerNo     String?  // container number(s), comma separated when more than one
+  latestStatus    String?  // free text latest status, for example train number and movement notes
+  docReceivedDate DateTime?
+  freeTime        String?  // free time granted, for example "7 days"
+  customClearedDate DateTime?
+  customClearedRef String? // customs clearance reference, for example a PP M number
+  truckReachedWarehouseDate DateTime?
+  emptyTruckDischargeDate DateTime?
+  emptyContainerDepositDate DateTime?
+  commodity       String?  // quantity and commodity description, used on the freight invoice
+  // ---- Freight invoice ----
+  invoiceNo       Int?     @unique // assigned once, when the shipment is billed
+  invoiceDate     DateTime? // the invoice date (in AD). The Nepali miti is worked out from this.
+  transactionDate DateTime?
+  mop             String?  // mode of payment
+  invoiceRemarks  String?
   createdById     Int?
   createdAt       DateTime         @default(now())
   party           Party            @relation(fields: [partyId], references: [id])

@@ -28,6 +28,7 @@ app.use('/api/jobs', require('./routes/jobDocuments'));
 app.use('/api/reminders', require('./routes/reminders'));
 app.use('/api/backup', require('./routes/backup'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/currency', require('./routes/currency'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/roles', require('./routes/roles'));

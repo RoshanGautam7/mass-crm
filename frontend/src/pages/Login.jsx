@@ -39,7 +39,7 @@ export default function Login() {
         <p className="relative text-sm font-semibold tracking-[0.25em] text-white/70 uppercase">Mass Group CRM</p>
         <div className="relative max-w-lg">
           <h2 className="text-5xl leading-[1.12] font-extrabold tracking-tight">
-            Every container, <span className="block text-secondary">China to Nepal.</span>
+            Every container, <span className="block text-secondary">anywhere to Nepal.</span>
           </h2>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-slate-300">Shipment entry, documents and tracking in one place.</p>
         </div>

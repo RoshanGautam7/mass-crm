@@ -15,8 +15,22 @@ const BLANK = {
   departurePort: null, indiaPort: null, borderEntry: 'BIRGUNJ', transportMode: 'RAIL',
   etd: '', etaIndia: '', etaBirgunj: '',
   priceFinal: null, // not chosen yet, so it has to be picked
+  invoiceNo: null, // read only, assigned by the server when the shipment is billed
   money: { costPrice: '', sellingPrice: '', roadCost: '', roadSelling: '', customsByUs: false, customsCost: '', customsMgmtFee: '' },
+  // Tracking register and invoice details. All optional, filled in as the shipment moves.
+  jobNo: '', igmNo: '', ciSubmissionDate: '', shipperName: '', mblNo: '', hblNo: '', lcTtBankDocNo: '',
+  containerNo: '', latestStatus: '', docReceivedDate: '', freeTime: '', customClearedDate: '', customClearedRef: '',
+  truckReachedWarehouseDate: '', emptyTruckDischargeDate: '', emptyContainerDepositDate: '', commodity: '',
+  invoiceDate: '', transactionDate: '', mop: '', invoiceRemarks: '',
 };
+
+// The optional tracking and invoice fields, sent to the server as they are (empty becomes nothing).
+const EXTRA_FIELDS = [
+  'jobNo', 'igmNo', 'ciSubmissionDate', 'shipperName', 'mblNo', 'hblNo', 'lcTtBankDocNo', 'containerNo',
+  'latestStatus', 'docReceivedDate', 'freeTime', 'customClearedDate', 'customClearedRef',
+  'truckReachedWarehouseDate', 'emptyTruckDischargeDate', 'emptyContainerDepositDate', 'commodity',
+  'invoiceDate', 'transactionDate', 'mop', 'invoiceRemarks',
+];
 
 const Section = ({ title, children }) => (
   <section className="mb-6 rounded-xl border border-slate-200 p-5">
@@ -53,6 +67,8 @@ export default function JobForm() {
         money: j.money
           ? Object.fromEntries(Object.entries(j.money).map(([k, v]) => [k, typeof v === 'number' ? String(v) : v]))
           : BLANK.money,
+        ...Object.fromEntries(EXTRA_FIELDS.map((k) => [k, j[k] || ''])),
+        invoiceNo: j.invoiceNo ?? null,
       });
     }).catch(() => navigate('/jobs'));
   }, [id]);
@@ -83,6 +99,7 @@ export default function JobForm() {
       etaIndia: form.etaIndia || null,
       etaBirgunj: form.etaBirgunj || null,
       priceFinal: form.priceFinal,
+      ...Object.fromEntries(EXTRA_FIELDS.map((k) => [k, form[k] || null])),
       ...(editableMoney ? {
         money: {
           costPrice: m.costPrice || 0, sellingPrice: m.sellingPrice || 0,
@@ -135,6 +152,30 @@ export default function JobForm() {
           <Field label="ETD (leaves China)" type="date" value={form.etd} onChange={set('etd')} />
           <Field label="ETA at India port" type="date" value={form.etaIndia} onChange={set('etaIndia')} />
           <Field label="ETA at Birgunj" type="date" value={form.etaBirgunj} onChange={set('etaBirgunj')} />
+        </div>
+      </Section>
+
+      <Section title="Tracking details">
+        <p className="mb-4 text-sm text-slate-600">All optional. These feed the shipment tracking register and are filled in as the shipment moves.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Our job number" value={form.jobNo} onChange={set('jobNo')} />
+          <Field label="Shipper" value={form.shipperName} onChange={set('shipperName')} />
+          <Field label="IGM number" value={form.igmNo} onChange={set('igmNo')} />
+          <Field label="MBL number" value={form.mblNo} onChange={set('mblNo')} />
+          <Field label="HBL number" value={form.hblNo} onChange={set('hblNo')} />
+          <Field label="LC / TT / bank document number" value={form.lcTtBankDocNo} onChange={set('lcTtBankDocNo')} />
+          <Field label="Container number(s)" value={form.containerNo} onChange={set('containerNo')} hint="Separate several with commas" />
+          <Field label="Free time" value={form.freeTime} onChange={set('freeTime')} placeholder="For example 7 days" />
+          <Field label="CI submission date" type="date" value={form.ciSubmissionDate} onChange={set('ciSubmissionDate')} />
+          <Field label="Documents received date" type="date" value={form.docReceivedDate} onChange={set('docReceivedDate')} />
+          <Field label="Customs cleared date" type="date" value={form.customClearedDate} onChange={set('customClearedDate')} />
+          <Field label="Customs cleared reference" value={form.customClearedRef} onChange={set('customClearedRef')} placeholder="For example PP M 17106" />
+          <Field label="Truck reached warehouse" type="date" value={form.truckReachedWarehouseDate} onChange={set('truckReachedWarehouseDate')} />
+          <Field label="Empty truck discharged" type="date" value={form.emptyTruckDischargeDate} onChange={set('emptyTruckDischargeDate')} />
+          <Field label="Empty container deposit date" type="date" value={form.emptyContainerDepositDate} onChange={set('emptyContainerDepositDate')} />
+        </div>
+        <div className="mt-4">
+          <Field label="Latest status" value={form.latestStatus} onChange={set('latestStatus')} placeholder="For example Arrived at Birgunj, train no PRIS03" />
         </div>
       </Section>
 
@@ -192,6 +233,23 @@ export default function JobForm() {
           </p>
         </Section>
       )}
+
+      <Section title="Invoice details">
+        <p className="mb-4 text-sm text-slate-600">For the freight invoice. The invoice number is given automatically when the shipment is billed.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <span className="mb-1 block text-sm font-medium">Invoice number</span>
+            <div className="rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm text-slate-700">{form.invoiceNo ?? 'Given when billed'}</div>
+          </div>
+          <Field label="Invoice date" type="date" value={form.invoiceDate} onChange={set('invoiceDate')} hint="Left empty, it is set to the billing date" />
+          <Field label="Transaction date" type="date" value={form.transactionDate} onChange={set('transactionDate')} />
+          <Field label="Mode of payment" value={form.mop} onChange={set('mop')} />
+          <Field label="Commodity" value={form.commodity} onChange={set('commodity')} placeholder="For example 1*40 methyl cellulose" />
+        </div>
+        <div className="mt-4">
+          <Field label="Invoice remarks" value={form.invoiceRemarks} onChange={set('invoiceRemarks')} />
+        </div>
+      </Section>
 
       <div className="flex gap-2">
         <Button onClick={save} disabled={busy}>{busy ? 'Saving...' : 'Save shipment'}</Button>

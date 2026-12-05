@@ -9,6 +9,7 @@ const MENU = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/jobs', label: 'Shipments', permission: 'jobs.view' },
   { to: '/reminders', label: 'Reminders', permission: 'reminders.view' },
+  { to: '/currency', label: 'Currency' },
   { to: '/reports', label: 'Reports', permission: 'reports.view' },
   { to: '/master-data', label: 'Master data', permission: 'master.manage' },
   { to: '/document-setup', label: 'Document setup', permission: 'settings.manage' },
