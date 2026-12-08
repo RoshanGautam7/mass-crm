@@ -7,7 +7,7 @@ const requestContext = new AsyncLocalStorage();
 const AUDITED_MODELS = [
   'Role', 'Permission', 'User', 'UserAccess', 'Liner', 'Port', 'Party',
   'ShipmentType', 'DocumentType', 'Job', 'JobMoney', 'JobExtraCharge',
-  'JobDocument', 'PartyDocument', 'Reminder', 'Todo', 'Feedback',
+  'JobDocument', 'PartyDocument', 'Reminder', 'Todo', 'Feedback', 'ReimbursableBill',
 ];
 
 // Never copied into the audit log: password hashes, and where an uploaded file sits on the server.

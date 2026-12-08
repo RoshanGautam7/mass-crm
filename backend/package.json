@@ -6,7 +6,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node prisma/seed.js",
-    "test": "node test/smoke.js && node test/access.js && node test/master.js && node test/jobs.js && node test/documents.js && node test/reminders.js && node test/reports.js && node test/backup.js && node test/password.js && node test/notify.js && node test/parties.js && node test/jobDelete.js && node test/profile.js && node test/invoiceFiles.js && node test/todos.js",
+    "test": "node test/smoke.js && node test/access.js && node test/master.js && node test/jobs.js && node test/documents.js && node test/reminders.js && node test/reports.js && node test/backup.js && node test/password.js && node test/notify.js && node test/parties.js && node test/jobDelete.js && node test/profile.js && node test/invoiceFiles.js && node test/todos.js && node test/reimbursable.js",
     "demo": "node prisma/demo.js",
     "demo:clear": "node prisma/demo.js clear",
     "backup": "node scripts/backup.js",

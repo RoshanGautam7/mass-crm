@@ -14,6 +14,7 @@ import DocumentationStep from '../components/job/DocumentationStep.jsx';
 import ExtraCharges from '../components/job/ExtraCharges.jsx';
 import BillTable from '../components/job/BillTable.jsx';
 import BillModal from '../components/job/BillModal.jsx';
+import ReimbursableBill from '../components/job/ReimbursableBill.jsx';
 import DeleteShipment from '../components/job/DeleteShipment.jsx';
 
 const Item = ({ label, children }) => (
@@ -180,6 +181,7 @@ export default function JobDetail() {
           {bill && <Button variant="secondary" onClick={() => setShowBill(true)}>Final bill</Button>}
           {billed && user.canSeeSelling && <Button variant="secondary" onClick={() => downloadFile(`/jobs/${id}/invoice.pdf`, `invoice-${job.invoiceNo || job.billNumber}.pdf`)}>Invoice (PDF)</Button>}
           {billed && user.canSeeSelling && <Button variant="secondary" onClick={() => downloadFile(`/jobs/${id}/invoice.xlsx`, `invoice-${job.invoiceNo || job.billNumber}.xlsx`)}>Invoice (Excel)</Button>}
+          {billed && user.canSeeSelling && <ReimbursableBill jobId={id} billNumber={job.billNumber} canEdit={can('jobs.create') || can('jobs.status')} />}
           {can('jobs.create') && <Button variant="secondary" onClick={() => navigate(`/jobs/${id}/edit`)}>Edit</Button>}
           {can('jobs.delete') && !billed && <Button variant="danger" onClick={() => setDeleting(true)}>Delete</Button>}
         </div>

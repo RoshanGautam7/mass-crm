@@ -284,6 +284,7 @@ model Job {
   extraCharges    JobExtraCharge[]
   documents       JobDocument[]
   reminders       Reminder[]
+  reimbursable    ReimbursableBill?
 
   @@index([status])
   @@index([createdAt])
@@ -396,4 +397,21 @@ model Feedback {
   updatedAt   DateTime       @updatedAt
 
   @@index([kind, status])
+}
+
+// The reimbursable expenses bill that goes beside the freight invoice: what we paid for the customer.
+// The total and the amount in words are always worked out from the lines, never stored.
+model ReimbursableBill {
+  id            Int      @id @default(autoincrement())
+  jobId         Int      @unique
+  billDate      DateTime
+  items         Json // 12 rows: { label, amount }
+  steamerBills  Json // 3 steamer agent bill numbers
+  workDetails   Json // docReceived, vesselArrived, kolkataClearing, customPointArrived, containerReturn, containerDeposit, remarks
+  billAttached  Boolean  @default(false)
+  pragyapanAttached Boolean @default(false)
+  createdById   Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
 }

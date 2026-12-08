@@ -23,6 +23,7 @@ app.use('/api/parties', require('./routes/partyDocuments'));
 app.use('/api/upload-limits', require('./routes/uploadLimits'));
 app.use('/api', require('./routes/masterData'));
 app.use('/api/jobs', require('./routes/jobs'));
+app.use('/api/jobs', require('./routes/reimbursable'));
 app.use('/api', require('./routes/documentSetup'));
 app.use('/api/jobs', require('./routes/jobDocuments'));
 app.use('/api/reminders', require('./routes/reminders'));
