@@ -12,6 +12,7 @@ const { removeFolder } = require('../lib/uploads');
 const { toMiti } = require('../lib/nepaliDate');
 const { ensureInvoiceNumber, invoiceData } = require('../lib/invoice');
 const { buildInvoiceWorkbook } = require('../lib/excelReports');
+const { buildInvoicePdf } = require('../lib/invoicePdf');
 
 const router = express.Router();
 
@@ -278,23 +279,39 @@ router.get('/:id/bill', requirePermission('jobs.view'), async (req, res, next) =
 
 // The freight invoice as an Excel file. Prices only, so it needs the selling permission like the bill does.
 // The invoice number is assigned the first time it is downloaded if the shipment was billed before this existed.
+async function loadInvoiceModel(req) {
+  if (!req.access.canSeeSelling) throw fail(403, 'You do not have permission to see prices.');
+  const id = Number(req.params.id);
+  const existing = await findVisible(req, id);
+  if (STATUS_ORDER.indexOf(existing.status) < STATUS_ORDER.indexOf('BILLED')) {
+    throw fail(400, 'The freight invoice is ready once the shipment is billed.');
+  }
+  await ensureInvoiceNumber(id);
+  const job = await findVisible(req, id);
+  // The customer block needs the party's PAN, phone and address, which the list query leaves out.
+  job.party = await prisma.party.findUnique({ where: { id: job.partyId }, select: { id: true, name: true, panNumber: true, phone: true, factoryAddress: true } });
+  return { id, model: await invoiceData(job) };
+}
+
 router.get('/:id/invoice.xlsx', requirePermission('jobs.view'), async (req, res, next) => {
   try {
-    if (!req.access.canSeeSelling) throw fail(403, 'You do not have permission to see prices.');
-    const id = Number(req.params.id);
-    const existing = await findVisible(req, id);
-    if (STATUS_ORDER.indexOf(existing.status) < STATUS_ORDER.indexOf('BILLED')) {
-      throw fail(400, 'The freight invoice is ready once the shipment is billed.');
-    }
-    await ensureInvoiceNumber(id);
-    const job = await findVisible(req, id);
-    // The customer block needs the party's PAN, phone and address, which the list query leaves out.
-    job.party = await prisma.party.findUnique({ where: { id: job.partyId }, select: { id: true, name: true, panNumber: true, phone: true, factoryAddress: true } });
-    const model = await invoiceData(job);
+    const { id, model } = await loadInvoiceModel(req);
     const buffer = await buildInvoiceWorkbook(model);
-    await prisma.logAction('invoice_download', 'Job', id, { invoiceNo: model.invoiceNo });
+    await prisma.logAction('invoice_download', 'Job', id, { invoiceNo: model.invoiceNo, format: 'xlsx' });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="invoice-${model.invoiceNo || id}.xlsx"`);
+    res.send(buffer);
+  } catch (err) { next(err); }
+});
+
+// The same freight invoice as a PDF, ready to print or send.
+router.get('/:id/invoice.pdf', requirePermission('jobs.view'), async (req, res, next) => {
+  try {
+    const { id, model } = await loadInvoiceModel(req);
+    const buffer = await buildInvoicePdf(model);
+    await prisma.logAction('invoice_download', 'Job', id, { invoiceNo: model.invoiceNo, format: 'pdf' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${model.invoiceNo || id}.pdf"`);
     res.send(buffer);
   } catch (err) { next(err); }
 });

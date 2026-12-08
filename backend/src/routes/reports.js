@@ -104,7 +104,7 @@ router.get('/tracking.xlsx', requirePermission('jobs.view'), async (req, res, ne
       ];
     });
 
-    const buffer = await buildTrackingWorkbook({ title: `Shipment tracking register (${todayText()})`, headers, rows });
+    const buffer = await buildTrackingWorkbook({ headers, rows });
     await prisma.logAction('tracking_download', 'Job', null, { count: rows.length });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="tracking-register-${todayText()}.xlsx"`);

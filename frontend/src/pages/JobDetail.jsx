@@ -121,7 +121,7 @@ export default function JobDetail() {
         <p className="text-sm">
           {job.billingDoneDate ? <>Billing was done on {new Date(job.billingDoneDate).toLocaleString()}{reached('BILLED')?.by ? ` by ${reached('BILLED').by}` : ''}.</> : 'Billing is not done yet.'}
         </p>
-        {job.invoiceNo != null && <p className="text-sm text-slate-600">Freight invoice number: <span className="font-semibold">{job.invoiceNo}</span>{job.invoiceMiti ? ` (miti ${job.invoiceMiti})` : ''}. Use Invoice (Excel) above to download it.</p>}
+        {job.invoiceNo != null && <p className="text-sm text-slate-600">Freight invoice number: <span className="font-semibold">{job.invoiceNo}</span>{job.invoiceMiti ? ` (miti ${job.invoiceMiti})` : ''}. Use Invoice (PDF) or Invoice (Excel) above to download it.</p>}
         {bill && (
           <div>
             <div className="mb-2 flex items-center justify-between"><h4 className="font-medium">The final bill (NPR)</h4><Button variant="secondary" className="py-1.5" onClick={() => setShowBill(true)}>Open the bill</Button></div>
@@ -178,6 +178,7 @@ export default function JobDetail() {
         </div>
         <div className="flex gap-2">
           {bill && <Button variant="secondary" onClick={() => setShowBill(true)}>Final bill</Button>}
+          {billed && user.canSeeSelling && <Button variant="secondary" onClick={() => downloadFile(`/jobs/${id}/invoice.pdf`, `invoice-${job.invoiceNo || job.billNumber}.pdf`)}>Invoice (PDF)</Button>}
           {billed && user.canSeeSelling && <Button variant="secondary" onClick={() => downloadFile(`/jobs/${id}/invoice.xlsx`, `invoice-${job.invoiceNo || job.billNumber}.xlsx`)}>Invoice (Excel)</Button>}
           {can('jobs.create') && <Button variant="secondary" onClick={() => navigate(`/jobs/${id}/edit`)}>Edit</Button>}
           {can('jobs.delete') && !billed && <Button variant="danger" onClick={() => setDeleting(true)}>Delete</Button>}

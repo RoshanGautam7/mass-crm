@@ -6,7 +6,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node prisma/seed.js",
-    "test": "node test/smoke.js && node test/access.js && node test/master.js && node test/jobs.js && node test/documents.js && node test/reminders.js && node test/reports.js && node test/backup.js && node test/password.js && node test/notify.js && node test/parties.js && node test/jobDelete.js && node test/profile.js",
+    "test": "node test/smoke.js && node test/access.js && node test/master.js && node test/jobs.js && node test/documents.js && node test/reminders.js && node test/reports.js && node test/backup.js && node test/password.js && node test/notify.js && node test/parties.js && node test/jobDelete.js && node test/profile.js && node test/invoiceFiles.js",
     "demo": "node prisma/demo.js",
     "demo:clear": "node prisma/demo.js clear",
     "backup": "node scripts/backup.js",
@@ -31,6 +31,7 @@
     "nepali-date-converter": "^3.4.2",
     "node-cron": "^4.6.0",
     "nodemailer": "^10.3.1",
+    "pdfkit": "^0.21.0",
     "prisma": "^6.19.3",
     "zod": "^4.6.7"
   }

@@ -25,10 +25,10 @@ const SETTINGS = {
   'upload.allowedTypes': { label: 'Allowed file types', group: 'Files', default: 'pdf,jpg,png' },
   // Shown on the freight invoice header. Not secret.
   'company.name': { label: 'Company name', group: 'Company', default: 'Mass Nepal Logistics Pvt Ltd' },
-  'company.address': { label: 'Company address', group: 'Company' },
-  'company.phone': { label: 'Company phone', group: 'Company' },
-  'company.email': { label: 'Company email', group: 'Company' },
-  'company.pan': { label: 'Company PAN number', group: 'Company' },
+  'company.address': { label: 'Company address', group: 'Company', default: 'Dhumbarahi, Kathmandu, Nepal' },
+  'company.phone': { label: 'Company phone', group: 'Company', default: '01-4376876, 01-4379525' },
+  'company.email': { label: 'Company email', group: 'Company', default: 'account@massnepal.com.np' },
+  'company.pan': { label: 'Company PAN number', group: 'Company', default: '302058914' },
   // The next freight invoice number. It goes up by one each time a shipment is billed.
   'invoice.nextNumber': { label: 'Next invoice number', group: 'Invoice', default: '1' },
 };

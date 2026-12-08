@@ -45,6 +45,7 @@ async function invoiceData(job, now = new Date()) {
     invoiceMiti: toMiti(invoiceDate) || '',
     transactionDate: job.transactionDate ? toDateText(job.transactionDate) : '',
     printedAt: now,
+    printedText: `${toDateText(now)} ${new Date(now.getTime() + (5 * 60 + 45) * 60000).toISOString().slice(11, 16)}`,
     jobNo: job.jobNo || '',
     blAwbNo: job.mblNo || job.hblNo || job.billNumber || '',
     lcTtNo: job.lcTtBankDocNo || '',
