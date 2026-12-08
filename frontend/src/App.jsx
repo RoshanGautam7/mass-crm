@@ -12,6 +12,8 @@ import JobDetail from './pages/JobDetail.jsx';
 import DeletedJobs from './pages/DeletedJobs.jsx';
 import Reports from './pages/Reports.jsx';
 import Reminders from './pages/Reminders.jsx';
+import Todos from './pages/Todos.jsx';
+import Feedback from './pages/Feedback.jsx';
 import Currency from './pages/Currency.jsx';
 import MasterData from './pages/MasterData.jsx';
 import DocumentSetup from './pages/DocumentSetup.jsx';
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="jobs/:id/edit" element={<PermissionGuard permission="jobs.create" redirect><JobForm /></PermissionGuard>} />
         <Route path="reports" element={<PermissionGuard permission="reports.view" redirect><Reports /></PermissionGuard>} />
         <Route path="reminders" element={<PermissionGuard permission="reminders.view" redirect><Reminders /></PermissionGuard>} />
+        <Route path="todo" element={<Todos />} />
+        <Route path="feedback" element={<PermissionGuard permission="feedback.manage" redirect><Feedback /></PermissionGuard>} />
         <Route path="currency" element={<Currency />} />
         <Route path="master-data" element={<PermissionGuard permission="master.manage" redirect><MasterData /></PermissionGuard>} />
         <Route path="document-setup" element={<PermissionGuard permission="settings.manage" redirect><DocumentSetup /></PermissionGuard>} />

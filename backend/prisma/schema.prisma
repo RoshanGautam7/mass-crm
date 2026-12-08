@@ -85,6 +85,7 @@ model User {
   createdAt       DateTime         @default(now())
   accesses        UserAccess[]
   refreshTokens   RefreshToken[]
+  todos           Todo[]
 }
 
 // A role given to a person for a period. Permanent access is 2001-01-01 to 2099-12-31.
@@ -353,4 +354,46 @@ model Reminder {
   job            Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([jobId, kind])
+}
+
+// One thing for one person to do. People add their own; someone with todos.assign can give them to others.
+model Todo {
+  id           Int       @id @default(autoincrement())
+  title        String
+  notes        String?
+  dueDate      DateTime?
+  done         Boolean   @default(false)
+  doneAt       DateTime?
+  assignedToId Int
+  createdById  Int?
+  createdAt    DateTime  @default(now())
+  assignedTo   User      @relation(fields: [assignedToId], references: [id], onDelete: Cascade)
+
+  @@index([assignedToId, done])
+}
+
+enum FeedbackKind {
+  FEATURE
+  BUG
+}
+
+enum FeedbackStatus {
+  NEW
+  PLANNED
+  DONE
+  WONT_DO
+}
+
+// A feature idea or a bug that was found. Only the owner and super admin see this list.
+model Feedback {
+  id          Int            @id @default(autoincrement())
+  kind        FeedbackKind
+  title       String
+  details     String?
+  status      FeedbackStatus @default(NEW)
+  createdById Int?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([kind, status])
 }

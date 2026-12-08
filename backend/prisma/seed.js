@@ -7,7 +7,7 @@ const { PERMANENT_START, PERMANENT_END, startOfDay, endOfDay } = require('../src
 
 // Starting roles. The owner can change all of these in the app, except the super admin.
 const ROLES = {
-  'Owner': ['money.view', 'jobs.view', 'jobs.create', 'jobs.status', 'jobs.delete', 'master.manage', 'documents.view', 'documents.upload', 'reminders.view', 'reminders.followup', 'reports.view', 'audit.view', 'users.manage', 'settings.manage'],
+  'Owner': ['money.view', 'jobs.view', 'jobs.create', 'jobs.status', 'jobs.delete', 'master.manage', 'documents.view', 'documents.upload', 'reminders.view', 'reminders.followup', 'reports.view', 'audit.view', 'users.manage', 'settings.manage', 'feedback.manage', 'todos.assign'],
   'Billing': ['jobs.view', 'jobs.status', 'documents.view'],
   'Documents': ['jobs.view', 'documents.view', 'documents.upload'],
   'Reception': ['jobs.view', 'reminders.view', 'reminders.followup'],

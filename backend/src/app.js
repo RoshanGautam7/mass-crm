@@ -32,6 +32,8 @@ app.use('/api/currency', require('./routes/currency'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/roles', require('./routes/roles'));
+app.use('/api/todos', require('./routes/todos'));
+app.use('/api/feedback', require('./routes/feedback'));
 
 // The built screens, when this process serves them. Anything that is not an api address opens the app.
 if (config.serveFrontend) {

@@ -19,6 +19,8 @@ const DEFAULT_PERMISSIONS = [
   ['audit.view', 'See the audit log', 'Admin'],
   ['users.manage', 'Manage users, roles and who has access', 'Admin'],
   ['settings.manage', 'Change settings', 'Admin'],
+  ['feedback.manage', 'See and manage feature ideas and bugs found', 'Admin'],
+  ['todos.assign', 'Give to do items to other people and see everyone\'s to do list', 'To do'],
 ];
 
 const PERMANENT_FROM = startOfDay(PERMANENT_START);

@@ -8,12 +8,14 @@ import Avatar from './Avatar.jsx';
 const MENU = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/jobs', label: 'Shipments', permission: 'jobs.view' },
+  { to: '/todo', label: 'To do' },
   { to: '/reminders', label: 'Reminders', permission: 'reminders.view' },
   { to: '/currency', label: 'Currency' },
   { to: '/reports', label: 'Reports', permission: 'reports.view' },
   { to: '/master-data', label: 'Master data', permission: 'master.manage' },
   { to: '/document-setup', label: 'Document setup', permission: 'settings.manage' },
   { to: '/access', label: 'Users and access', permission: 'users.manage' },
+  { to: '/feedback', label: 'Ideas and bugs', permission: 'feedback.manage' },
   { to: '/settings', label: 'Settings', permission: 'settings.manage' },
   // A tool for trying the shared pieces by hand. Only in the development build.
   ...(import.meta.env.DEV ? [{ to: '/components', label: 'Component check', permission: 'settings.manage' }] : []),
