@@ -14,6 +14,7 @@ import DocumentationStep from '../components/job/DocumentationStep.jsx';
 import ExtraCharges from '../components/job/ExtraCharges.jsx';
 import BillTable from '../components/job/BillTable.jsx';
 import BillModal from '../components/job/BillModal.jsx';
+import JobDocuments from '../components/job/JobDocuments.jsx';
 import ReimbursableBill from '../components/job/ReimbursableBill.jsx';
 import DeleteShipment from '../components/job/DeleteShipment.jsx';
 
@@ -113,6 +114,11 @@ export default function JobDetail() {
             Reached Birgunj on {job.billingWindow.startDate}. Bill it by <span className="font-semibold">{job.billingWindow.deadline}</span> to avoid storage charges. <BillingBadge billing={job.billingWindow} />
           </p>
         )}
+        <div className="grid gap-4 rounded-lg bg-surface p-4 sm:grid-cols-2">
+          <Item label="Party PAN number">{job.party.panNumber}</Item>
+          <Item label="Party EXIM code">{job.party.eximCode}</Item>
+        </div>
+        <JobDocuments jobId={id} canUpload={can('documents.upload')} embedded onChange={reload} />
         {charges('BIRGUNJ', 'at Birgunj')}
         {bill && <div><h4 className="mb-2 font-medium">The bill so far (NPR)</h4><BillTable bill={bill} /></div>}
       </>
@@ -191,12 +197,17 @@ export default function JobDetail() {
         <Item label="Party">{job.party.name}</Item>
         <Item label="Liner">{job.liner.name}</Item>
         <Item label="Shipment type">{job.shipmentType.name}</Item>
-        <Item label="Container">{`${job.quantity} x ${job.containerSize}`}</Item>
+        <Item label="Container">{`${job.quantity} x ${job.containerSize}${job.isLcl ? ' (LCL)' : ''}`}{job.containerFill ? ` · ${job.containerFill} filled` : ''}</Item>
+        <Item label="Commodity">{job.commodity}</Item>
+        <Item label="Booking by">{job.bookingBy === 'MASS' ? 'Mass' : job.bookingBy === 'PARTY' ? 'Party' : null}</Item>
         <Item label="Route">{`${job.departurePort.name} to ${job.indiaPort.name}`}</Item>
         <Item label="Border entry and transport">{`${job.borderEntry === 'BIRGUNJ' ? 'Birgunj' : 'Nepalgunj'}, ${job.transportMode === 'ROAD' ? 'road' : 'rail'}`}</Item>
+        <Item label="MBL number">{job.mblNo}</Item>
         <Item label="ETD">{job.etd}</Item>
         <Item label="ETA at India port">{job.etaIndia}</Item>
         <Item label="ETA at Birgunj">{job.etaBirgunj}</Item>
+        <Item label="LC date">{job.lcDate}</Item>
+        {job.remarks && <div className="sm:col-span-3"><div className="text-xs font-medium text-slate-500">Remarks</div><div className="text-sm font-medium">{job.remarks}</div></div>}
       </section>
 
       <Timeline steps={steps} />

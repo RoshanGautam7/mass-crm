@@ -62,7 +62,7 @@ async function buildTrackingWorkbook({ headers, rows, generatedAt = new Date() }
     });
   }
 
-  const widths = { SN: 5, 'JOB NO': 11, CARRIER: 12, IGM: 11, 'CI SUBMISSION': 14, SHIPPER: 22, CONSIGNEE: 36, 'NO OF CONT (20)': 8, 'NO OF CONT (40)': 8, 'LC/TT/BANK DOC NO': 20, 'MBL NO': 20, 'HBL NO': 22, ETD: 13, ETA: 13, POL: 22, POD: 22, MODE: 8, 'LATEST STATUS': 60, 'DOC RECEIVED': 13, 'CONTAINER NO': 18, 'FREE TIME': 14, 'CUSTOM CLEARED': 38, 'TRUCK REACHED WAREHOUSE': 30, 'DISCHARGE OF EMPTY TRUCK': 36, 'EMPTY CONTAINER DEPOSIT DATE': 18 };
+  const widths = { SN: 5, 'JOB NO': 11, CARRIER: 12, IGM: 11, 'CI SUBMISSION': 14, SHIPPER: 22, CONSIGNEE: 36, 'BOOKING BY': 11, COMMODITY: 26, 'NO OF CONT (20)': 8, 'NO OF CONT (40)': 8, LCL: 7, 'CONTAINER FILL': 14, 'LC/TT/BANK DOC NO': 20, 'LC DATE': 13, 'MBL NO': 20, 'HBL NO': 22, ETD: 13, ETA: 13, POL: 22, POD: 22, MODE: 8, 'LATEST STATUS': 60, 'KOLKATA DOC RECEIVED': 16, 'BHAIRAHAWA DOC RECEIVED': 18, 'CONTAINER NO': 18, 'FREE TIME': 14, 'CUSTOM CLEARED': 38, 'TRUCK REACHED WAREHOUSE': 30, 'DISCHARGE OF EMPTY TRUCK': 36, 'EMPTY CONTAINER DEPOSIT DATE': 18, REMARKS: 30 };
   headers.forEach((h, i) => { ws.getColumn(i + 1).width = widths[String(h)] || 14; });
 
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };

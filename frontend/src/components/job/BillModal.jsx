@@ -17,8 +17,22 @@ export default function BillModal({ bill, onClose }) {
           </div>
         </div>
         <div className="mb-4 text-sm">
-          <span className="text-slate-500">Billed to: </span>
-          <span className="font-semibold">{bill.party.name}</span>
+          <div>
+            <span className="text-slate-500">Billed to: </span>
+            <span className="font-semibold">{bill.party.name}</span>
+          </div>
+          {bill.commodity && (
+            <div className="mt-1">
+              <span className="text-slate-500">Commodity: </span>
+              <span className="font-medium">{bill.commodity}</span>
+            </div>
+          )}
+          {bill.quantity && (
+            <div className="mt-1">
+              <span className="text-slate-500">Quantity: </span>
+              <span className="font-medium">{bill.quantity}</span>
+            </div>
+          )}
         </div>
         <table className="w-full text-sm">
           <thead>

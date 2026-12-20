@@ -241,6 +241,12 @@ model Job {
   etd             DateTime?
   etaIndia        DateTime?
   etaBirgunj      DateTime?
+  lcDate          DateTime?        // the LC (letter of credit) date
+  // LCL means the container is only part filled (shared). containerFill is how much of it is filled, free text.
+  isLcl           Boolean          @default(false)
+  containerFill   String?
+  bookingBy       String?          // who booked the shipment: MASS or PARTY
+  remarks         String?          // extra description about the shipment
   status          JobStatus        @default(CONFIRMED)
   vehicleNumber   String?
   billingDoneDate DateTime?
@@ -260,6 +266,8 @@ model Job {
   containerNo     String?  // container number(s), comma separated when more than one
   latestStatus    String?  // free text latest status, for example train number and movement notes
   docReceivedDate DateTime?
+  kolkataDocReceivedDate DateTime? // documents received at Kolkata (breakdown of documents received)
+  bhairahawaDocReceivedDate DateTime? // documents received at Bhairahawa (breakdown of documents received)
   freeTime        String?  // free time granted, for example "7 days"
   customClearedDate DateTime?
   customClearedRef String? // customs clearance reference, for example a PP M number

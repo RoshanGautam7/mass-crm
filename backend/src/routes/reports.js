@@ -87,20 +87,26 @@ router.get('/tracking.xlsx', requirePermission('jobs.view'), async (req, res, ne
 
     const dt = (d) => (d ? toDateText(d) : '');
     const headers = [
-      'SN', 'JOB NO', 'CARRIER', 'IGM', 'CI SUBMISSION', 'SHIPPER', 'CONSIGNEE',
-      'NO OF CONT (20)', 'NO OF CONT (40)', 'LC/TT/BANK DOC NO', 'MBL NO', 'HBL NO',
-      'ETD', 'ETA', 'POL', 'POD', 'MODE', 'LATEST STATUS', 'DOC RECEIVED', 'CONTAINER NO',
-      'FREE TIME', 'CUSTOM CLEARED', 'TRUCK REACHED WAREHOUSE', 'DISCHARGE OF EMPTY TRUCK', 'EMPTY CONTAINER DEPOSIT DATE',
+      'SN', 'JOB NO', 'CARRIER', 'IGM', 'CI SUBMISSION', 'SHIPPER', 'CONSIGNEE', 'BOOKING BY', 'COMMODITY',
+      'NO OF CONT (20)', 'NO OF CONT (40)', 'LCL', 'CONTAINER FILL',
+      'LC/TT/BANK DOC NO', 'LC DATE', 'MBL NO', 'HBL NO',
+      'ETD', 'ETA', 'POL', 'POD', 'MODE', 'LATEST STATUS',
+      'KOLKATA DOC RECEIVED', 'BHAIRAHAWA DOC RECEIVED', 'CONTAINER NO',
+      'FREE TIME', 'CUSTOM CLEARED', 'TRUCK REACHED WAREHOUSE', 'DISCHARGE OF EMPTY TRUCK', 'EMPTY CONTAINER DEPOSIT DATE', 'REMARKS',
     ];
+    const bookingLabel = { MASS: 'MASS', PARTY: 'PARTY' };
     const rows = jobs.map((j, i) => {
       const is20 = String(j.containerSize || '').trim().startsWith('20');
       const customCleared = [dt(j.customClearedDate), j.customClearedRef].filter(Boolean).join(' ');
       return [
         i + 1, j.jobNo || '', j.liner.name, j.igmNo || '', dt(j.ciSubmissionDate), j.shipperName || '', j.party.name,
-        is20 ? j.quantity : '', is20 ? '' : j.quantity, j.lcTtBankDocNo || '', j.mblNo || '', j.hblNo || '',
+        bookingLabel[j.bookingBy] || '', j.commodity || '',
+        is20 ? j.quantity : '', is20 ? '' : j.quantity, j.isLcl ? 'LCL' : 'FCL', j.containerFill || '',
+        j.lcTtBankDocNo || '', dt(j.lcDate), j.mblNo || '', j.hblNo || '',
         dt(j.etd), dt(j.etaIndia), j.departurePort.name, j.indiaPort.name, j.transportMode === 'ROAD' ? 'ROAD' : 'RAIL',
-        j.latestStatus || STATUS_LABEL[j.status] || j.status, dt(j.docReceivedDate), j.containerNo || '',
-        j.freeTime || '', customCleared, dt(j.truckReachedWarehouseDate), dt(j.emptyTruckDischargeDate), dt(j.emptyContainerDepositDate),
+        j.latestStatus || STATUS_LABEL[j.status] || j.status,
+        dt(j.kolkataDocReceivedDate), dt(j.bhairahawaDocReceivedDate), j.containerNo || '',
+        j.freeTime || '', customCleared, dt(j.truckReachedWarehouseDate), dt(j.emptyTruckDischargeDate), dt(j.emptyContainerDepositDate), j.remarks || '',
       ];
     });
 

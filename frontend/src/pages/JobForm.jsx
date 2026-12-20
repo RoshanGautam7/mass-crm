@@ -10,8 +10,15 @@ import Field from '../components/Field.jsx';
 import MoneyField from '../components/MoneyField.jsx';
 import Button from '../components/Button.jsx';
 
+const BOOKING_OPTIONS = [
+  { value: '', label: 'Not set' },
+  { value: 'MASS', label: 'Mass' },
+  { value: 'PARTY', label: 'Party' },
+];
+
 const BLANK = {
   billNumber: '', party: null, liner: null, shipmentTypeId: '', containerSize: '40 ft', quantity: '1',
+  isLcl: false, containerFill: '', bookingBy: '', commodity: '', remarks: '', lcDate: '',
   departurePort: null, indiaPort: null, borderEntry: 'BIRGUNJ', transportMode: 'RAIL',
   etd: '', etaIndia: '', etaBirgunj: '',
   priceFinal: null, // not chosen yet, so it has to be picked
@@ -19,16 +26,20 @@ const BLANK = {
   money: { costPrice: '', sellingPrice: '', roadCost: '', roadSelling: '', customsByUs: false, customsCost: '', customsMgmtFee: '' },
   // Tracking register and invoice details. All optional, filled in as the shipment moves.
   jobNo: '', igmNo: '', ciSubmissionDate: '', shipperName: '', mblNo: '', hblNo: '', lcTtBankDocNo: '',
-  containerNo: '', latestStatus: '', docReceivedDate: '', freeTime: '', customClearedDate: '', customClearedRef: '',
-  truckReachedWarehouseDate: '', emptyTruckDischargeDate: '', emptyContainerDepositDate: '', commodity: '',
+  containerNo: '', latestStatus: '', docReceivedDate: '', kolkataDocReceivedDate: '', bhairahawaDocReceivedDate: '',
+  freeTime: '', customClearedDate: '', customClearedRef: '',
+  truckReachedWarehouseDate: '', emptyTruckDischargeDate: '', emptyContainerDepositDate: '',
   invoiceDate: '', transactionDate: '', mop: '', invoiceRemarks: '',
 };
 
-// The optional tracking and invoice fields, sent to the server as they are (empty becomes nothing).
+// The optional text and date fields, sent to the server as they are (empty becomes nothing).
+// isLcl is a boolean, so it is handled on its own, not here.
 const EXTRA_FIELDS = [
   'jobNo', 'igmNo', 'ciSubmissionDate', 'shipperName', 'mblNo', 'hblNo', 'lcTtBankDocNo', 'containerNo',
-  'latestStatus', 'docReceivedDate', 'freeTime', 'customClearedDate', 'customClearedRef',
+  'latestStatus', 'docReceivedDate', 'kolkataDocReceivedDate', 'bhairahawaDocReceivedDate',
+  'freeTime', 'customClearedDate', 'customClearedRef',
   'truckReachedWarehouseDate', 'emptyTruckDischargeDate', 'emptyContainerDepositDate', 'commodity',
+  'containerFill', 'bookingBy', 'remarks', 'lcDate',
   'invoiceDate', 'transactionDate', 'mop', 'invoiceRemarks',
 ];
 
@@ -60,7 +71,7 @@ export default function JobForm() {
       setStatus(j.status);
       setForm({
         billNumber: j.billNumber, party: j.party, liner: j.liner, shipmentTypeId: String(j.shipmentTypeId),
-        containerSize: j.containerSize, quantity: String(j.quantity),
+        containerSize: j.containerSize, quantity: String(j.quantity), isLcl: !!j.isLcl,
         departurePort: j.departurePort, indiaPort: j.indiaPort, borderEntry: j.borderEntry, transportMode: j.transportMode,
         etd: j.etd || '', etaIndia: j.etaIndia || '', etaBirgunj: j.etaBirgunj || '',
         priceFinal: j.priceFinal,
@@ -91,6 +102,7 @@ export default function JobForm() {
       shipmentTypeId: Number(form.shipmentTypeId),
       containerSize: form.containerSize,
       quantity: Number(form.quantity),
+      isLcl: !!form.isLcl,
       departurePortId: form.departurePort.id,
       indiaPortId: form.indiaPort.id,
       borderEntry: form.borderEntry,
@@ -129,12 +141,38 @@ export default function JobForm() {
 
       <Section title="Shipment">
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="MBL number" value={form.mblNo} onChange={set('mblNo')} />
           <Field label="Liner bill number" value={form.billNumber} onChange={set('billNumber')} />
           <TypeAhead label="Party" value={form.party} onChange={set('party')} {...masterLookup('parties')} />
           <TypeAhead label="Liner" value={form.liner} onChange={set('liner')} {...masterLookup('liners')} />
+        </div>
+        {form.party && (
+          <div className="mt-4 grid gap-4 rounded-lg bg-surface p-4 sm:grid-cols-2">
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-500">Party PAN number</span>
+              <div className="text-sm font-medium">{form.party.panNumber || 'Not set'}</div>
+            </div>
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-500">Party EXIM code</span>
+              <div className="text-sm font-medium">{form.party.eximCode || 'Not set'}</div>
+            </div>
+          </div>
+        )}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Shipment type" options={typeOptions} value={form.shipmentTypeId} onChange={set('shipmentTypeId')} />
+          <Field label="Booking by" options={BOOKING_OPTIONS} value={form.bookingBy} onChange={set('bookingBy')} hint="Who booked this shipment" />
           <Field label="Container size" options={CONTAINER_SIZES} value={form.containerSize} onChange={set('containerSize')} />
           <Field label="Quantity" type="number" min="1" value={form.quantity} onChange={set('quantity')} />
+          <Field label="Container fill" value={form.containerFill} onChange={set('containerFill')} placeholder="For example 50% or 18 CBM" hint="How much of the container is filled" />
+          <label className="flex items-end gap-2 pb-2 text-sm font-medium">
+            <input type="checkbox" checked={!!form.isLcl} onChange={(e) => set('isLcl')(e.target.checked)} />
+            LCL (container is only part filled, shared load)
+          </label>
+          <Field label="Commodity (type of product)" value={form.commodity} onChange={set('commodity')} placeholder="For example methyl cellulose" />
+          <Field label="LC date" type="date" value={form.lcDate} onChange={set('lcDate')} />
+        </div>
+        <div className="mt-4">
+          <Field label="Remarks (extra description)" value={form.remarks} onChange={set('remarks')} />
         </div>
       </Section>
 
@@ -161,13 +199,13 @@ export default function JobForm() {
           <Field label="Our job number" value={form.jobNo} onChange={set('jobNo')} />
           <Field label="Shipper" value={form.shipperName} onChange={set('shipperName')} />
           <Field label="IGM number" value={form.igmNo} onChange={set('igmNo')} />
-          <Field label="MBL number" value={form.mblNo} onChange={set('mblNo')} />
           <Field label="HBL number" value={form.hblNo} onChange={set('hblNo')} />
           <Field label="LC / TT / bank document number" value={form.lcTtBankDocNo} onChange={set('lcTtBankDocNo')} />
           <Field label="Container number(s)" value={form.containerNo} onChange={set('containerNo')} hint="Separate several with commas" />
           <Field label="Free time" value={form.freeTime} onChange={set('freeTime')} placeholder="For example 7 days" />
           <Field label="CI submission date" type="date" value={form.ciSubmissionDate} onChange={set('ciSubmissionDate')} />
-          <Field label="Documents received date" type="date" value={form.docReceivedDate} onChange={set('docReceivedDate')} />
+          <Field label="Kolkata documents received" type="date" value={form.kolkataDocReceivedDate} onChange={set('kolkataDocReceivedDate')} />
+          <Field label="Bhairahawa documents received" type="date" value={form.bhairahawaDocReceivedDate} onChange={set('bhairahawaDocReceivedDate')} />
           <Field label="Customs cleared date" type="date" value={form.customClearedDate} onChange={set('customClearedDate')} />
           <Field label="Customs cleared reference" value={form.customClearedRef} onChange={set('customClearedRef')} placeholder="For example PP M 17106" />
           <Field label="Truck reached warehouse" type="date" value={form.truckReachedWarehouseDate} onChange={set('truckReachedWarehouseDate')} />
@@ -244,7 +282,6 @@ export default function JobForm() {
           <Field label="Invoice date" type="date" value={form.invoiceDate} onChange={set('invoiceDate')} hint="Left empty, it is set to the billing date" />
           <Field label="Transaction date" type="date" value={form.transactionDate} onChange={set('transactionDate')} />
           <Field label="Mode of payment" value={form.mop} onChange={set('mop')} />
-          <Field label="Commodity" value={form.commodity} onChange={set('commodity')} placeholder="For example 1*40 methyl cellulose" />
         </div>
         <div className="mt-4">
           <Field label="Invoice remarks" value={form.invoiceRemarks} onChange={set('invoiceRemarks')} />

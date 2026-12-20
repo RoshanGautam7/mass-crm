@@ -50,6 +50,11 @@ const jobBody = z.object({
   etd: optionalDate,
   etaIndia: optionalDate,
   etaBirgunj: optionalDate,
+  lcDate: optionalDate,
+  isLcl: z.boolean().optional().default(false),
+  containerFill: optText,
+  bookingBy: z.enum(['MASS', 'PARTY'], { message: 'Choose who booked the shipment' }).nullable().optional().or(z.literal('').transform(() => null)),
+  remarks: optLong,
   // true: the cost and selling price are final, nothing is added later.
   // false: extra charges can be added at the India port and at Birgunj. Left out on an edit, it stays as it is.
   priceFinal: z.boolean().optional(),
@@ -65,6 +70,8 @@ const jobBody = z.object({
   containerNo: optText,
   latestStatus: optLong,
   docReceivedDate: optionalDate,
+  kolkataDocReceivedDate: optionalDate,
+  bhairahawaDocReceivedDate: optionalDate,
   freeTime: optText,
   customClearedDate: optionalDate,
   customClearedRef: optText,
@@ -115,7 +122,7 @@ async function checkPorts({ departurePortId, indiaPortId }) {
 // ---------- Shaping what goes out ----------
 
 const include = {
-  party: { select: { id: true, name: true } },
+  party: { select: { id: true, name: true, panNumber: true, eximCode: true } },
   liner: { select: { id: true, name: true } },
   shipmentType: { select: { id: true, name: true } },
   departurePort: { select: { id: true, name: true } },
@@ -132,18 +139,31 @@ const moneyOut = (m) => m && {
 };
 const chargeOut = (c) => ({ id: c.id, stage: c.stage, label: c.label, cost: Number(c.cost), sellingPrice: Number(c.sellingPrice) });
 
+// A party's PAN and EXIM code are for people who manage master data or work with documents, the same rule
+// the parties screen uses. Everyone else who can see shipments sees the party name only.
+function shapeParty(party, access) {
+  if (!party) return party;
+  if (access && (access.has('master.manage') || access.has('documents.view'))) return party;
+  const { panNumber, eximCode, ...rest } = party;
+  return rest;
+}
+
 // Money keys are removed later for people without permission, in one place (lib/money.js).
-function shape(job, detail) {
+function shape(job, detail, access) {
   const { money, extraCharges, ...rest } = job;
   const bill = computeBill(job);
   const out = {
     ...rest,
+    party: shapeParty(job.party, access),
     etd: dateOut(job.etd),
     etaIndia: dateOut(job.etaIndia),
     etaBirgunj: dateOut(job.etaBirgunj),
+    lcDate: dateOut(job.lcDate),
     // Tracking and invoice dates go out as day text, like the ETDs above.
     ciSubmissionDate: dateOut(job.ciSubmissionDate),
     docReceivedDate: dateOut(job.docReceivedDate),
+    kolkataDocReceivedDate: dateOut(job.kolkataDocReceivedDate),
+    bhairahawaDocReceivedDate: dateOut(job.bhairahawaDocReceivedDate),
     customClearedDate: dateOut(job.customClearedDate),
     truckReachedWarehouseDate: dateOut(job.truckReachedWarehouseDate),
     emptyTruckDischargeDate: dateOut(job.emptyTruckDischargeDate),
@@ -189,7 +209,7 @@ router.get('/', requirePermission('jobs.view'), async (req, res, next) => {
       orderBy: { createdAt: 'desc' },
       take: 500,
     });
-    res.json(jobs.map((j) => shape(j, false)));
+    res.json(jobs.map((j) => shape(j, false, req.access)));
   } catch (err) { next(err); }
 });
 
@@ -247,7 +267,7 @@ router.get('/:id', requirePermission('jobs.view'), async (req, res, next) => {
     const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
     const nameOf = Object.fromEntries(users.map((u) => [u.id, u.name]));
     res.json({
-      ...shape(job, true),
+      ...shape(job, true, req.access),
       documentsDoneBy: nameOf[job.documentsDoneById] || null,
       // The follow-ups for the departure and for each arrival, so the page can show who followed up and when.
       followUps: await loadForJob(job.id),
@@ -269,9 +289,11 @@ router.get('/:id/bill', requirePermission('jobs.view'), async (req, res, next) =
     const job = await findVisible(req, Number(req.params.id));
     res.json({
       billNumber: job.billNumber,
-      party: job.party,
+      party: shapeParty(job.party, req.access),
       status: job.status,
       date: toDateText(new Date()),
+      commodity: job.commodity || '',
+      quantity: `${job.quantity} x ${job.containerSize}${job.isLcl ? ' (LCL)' : ''}`,
       ...computeBill(job),
     });
   } catch (err) { next(err); }
@@ -329,6 +351,8 @@ const jobFields = (b) => ({
   etd: b.etd ? startOfDay(b.etd) : null,
   etaIndia: b.etaIndia ? startOfDay(b.etaIndia) : null,
   etaBirgunj: b.etaBirgunj ? startOfDay(b.etaBirgunj) : null,
+  lcDate: b.lcDate ? startOfDay(b.lcDate) : null,
+  isLcl: !!b.isLcl, containerFill: b.containerFill, bookingBy: b.bookingBy || null, remarks: b.remarks,
   ...(b.priceFinal === undefined ? {} : { priceFinal: b.priceFinal }),
   jobNo: b.jobNo, igmNo: b.igmNo, shipperName: b.shipperName, mblNo: b.mblNo, hblNo: b.hblNo,
   lcTtBankDocNo: b.lcTtBankDocNo, containerNo: b.containerNo, latestStatus: b.latestStatus,
@@ -336,6 +360,8 @@ const jobFields = (b) => ({
   mop: b.mop, invoiceRemarks: b.invoiceRemarks,
   ciSubmissionDate: b.ciSubmissionDate ? startOfDay(b.ciSubmissionDate) : null,
   docReceivedDate: b.docReceivedDate ? startOfDay(b.docReceivedDate) : null,
+  kolkataDocReceivedDate: b.kolkataDocReceivedDate ? startOfDay(b.kolkataDocReceivedDate) : null,
+  bhairahawaDocReceivedDate: b.bhairahawaDocReceivedDate ? startOfDay(b.bhairahawaDocReceivedDate) : null,
   customClearedDate: b.customClearedDate ? startOfDay(b.customClearedDate) : null,
   truckReachedWarehouseDate: b.truckReachedWarehouseDate ? startOfDay(b.truckReachedWarehouseDate) : null,
   emptyTruckDischargeDate: b.emptyTruckDischargeDate ? startOfDay(b.emptyTruckDischargeDate) : null,
@@ -355,7 +381,7 @@ router.post('/', requirePermission('jobs.create'), async (req, res, next) => {
       return job.id;
     });
     await syncReminders(id);
-    res.status(201).json(shape(await findVisible(req, id), true));
+    res.status(201).json(shape(await findVisible(req, id), true, req.access));
   } catch (err) {
     if (err.code === 'P2002') return res.status(409).json({ message: 'A shipment with that bill number already exists.' });
     next(err);
@@ -380,7 +406,7 @@ router.put('/:id', requirePermission('jobs.create'), async (req, res, next) => {
     if (b.money) await prisma.jobMoney.update({ where: { jobId: id }, data: tidyMoney(b.transportMode, b.money) });
     else if (b.transportMode === 'RAIL') await prisma.jobMoney.update({ where: { jobId: id }, data: { roadCost: 0, roadSelling: 0 } });
     await syncReminders(id);
-    res.json(shape(await findVisible(req, id), true));
+    res.json(shape(await findVisible(req, id), true, req.access));
   } catch (err) {
     if (err.code === 'P2002') return res.status(409).json({ message: 'A shipment with that bill number already exists.' });
     next(err);
@@ -416,7 +442,7 @@ router.post('/:id/status', requirePermission('jobs.status'), async (req, res, ne
     await prisma.job.update({ where: { id }, data });
     // Billing is the moment the freight invoice gets its number. Done once, it never changes.
     if (status === 'BILLED') await ensureInvoiceNumber(id);
-    res.json(shape(await findVisible(req, id), true));
+    res.json(shape(await findVisible(req, id), true, req.access));
   } catch (err) { next(err); }
 });
 
@@ -495,7 +521,7 @@ router.post('/:id/documentation/complete', canSignOff, async (req, res, next) =>
     }
     await prisma.job.update({ where: { id }, data: { documentsDoneAt: new Date(), documentsDoneById: req.user.id } });
     await prisma.logAction('documentation_complete', 'Job', id, { by: req.user.name });
-    res.json(shape(await findVisible(req, id), true));
+    res.json(shape(await findVisible(req, id), true, req.access));
   } catch (err) { next(err); }
 });
 
@@ -507,7 +533,7 @@ router.delete('/:id/documentation/complete', canSignOff, async (req, res, next) 
     if (STATUS_ORDER.indexOf(job.status) >= STATUS_ORDER.indexOf('BILLED')) throw fail(400, 'This shipment is already billed.');
     await prisma.job.update({ where: { id }, data: { documentsDoneAt: null, documentsDoneById: null } });
     await prisma.logAction('documentation_reopened', 'Job', id, { by: req.user.name });
-    res.json(shape(await findVisible(req, id), true));
+    res.json(shape(await findVisible(req, id), true, req.access));
   } catch (err) { next(err); }
 });
 
@@ -540,7 +566,7 @@ router.post('/:id/extra-charges', requirePermission('jobs.create'), async (req, 
   try {
     const job = await chargeContext(req);
     await prisma.jobExtraCharge.create({ data: { jobId: job.id, ...parseCharge(job, req.body) } });
-    res.status(201).json(shape(await findVisible(req, job.id), true));
+    res.status(201).json(shape(await findVisible(req, job.id), true, req.access));
   } catch (err) { next(err); }
 });
 
@@ -550,7 +576,7 @@ router.put('/:id/extra-charges/:chargeId', requirePermission('jobs.create'), asy
     const found = await prisma.jobExtraCharge.findFirst({ where: { id: Number(req.params.chargeId), jobId: job.id } });
     if (!found) throw fail(404, 'Charge not found.');
     await prisma.jobExtraCharge.update({ where: { id: found.id }, data: parseCharge(job, req.body) });
-    res.json(shape(await findVisible(req, job.id), true));
+    res.json(shape(await findVisible(req, job.id), true, req.access));
   } catch (err) { next(err); }
 });
 
@@ -560,7 +586,7 @@ router.delete('/:id/extra-charges/:chargeId', requirePermission('jobs.create'), 
     const found = await prisma.jobExtraCharge.findFirst({ where: { id: Number(req.params.chargeId), jobId: job.id } });
     if (!found) throw fail(404, 'Charge not found.');
     await prisma.jobExtraCharge.delete({ where: { id: found.id } });
-    res.json(shape(await findVisible(req, job.id), true));
+    res.json(shape(await findVisible(req, job.id), true, req.access));
   } catch (err) { next(err); }
 });
 
